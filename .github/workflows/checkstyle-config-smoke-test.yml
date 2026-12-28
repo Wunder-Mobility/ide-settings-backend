@@ -54,8 +54,15 @@ jobs:
       - name: Good fixture must have NO CustomImportOrder violation
         run: |
           set -uo pipefail
-          java -jar checkstyle.jar -c /tmp/config.xml .checkstyle-test/GoodImports.java > good.out 2>&1 || true
+          status=0
+          java -jar checkstyle.jar -c /tmp/config.xml .checkstyle-test/GoodImports.java > good.out 2>&1 || status=$?
           echo '--- checkstyle output ---'; cat good.out
+          # Every rule reports at WARN severity, so Checkstyle exits 0 on violations. A non-zero exit
+          # means it could not analyse the fixture, and the check below would pass without testing it.
+          if [ "$status" -ne 0 ]; then
+            echo "FAIL: Checkstyle exited with $status on GoodImports.java, so the fixture was not checked."
+            exit 1
+          fi
           if grep -q '\[CustomImportOrder\]' good.out; then
             echo "FAIL: GoodImports.java reported an CustomImportOrder violation but should be clean."
             exit 1
@@ -78,8 +85,15 @@ jobs:
       - name: Unnamed-variable fixture must have NO naming violation
         run: |
           set -uo pipefail
-          java -jar checkstyle.jar -c /tmp/config.xml .checkstyle-test/GoodUnnamedVariables.java > unnamed-good.out 2>&1 || true
+          status=0
+          java -jar checkstyle.jar -c /tmp/config.xml .checkstyle-test/GoodUnnamedVariables.java > unnamed-good.out 2>&1 || status=$?
           echo '--- checkstyle output ---'; cat unnamed-good.out
+          # Every rule reports at WARN severity, so Checkstyle exits 0 on violations. A non-zero exit
+          # means it could not analyse the fixture, and the check below would pass without testing it.
+          if [ "$status" -ne 0 ]; then
+            echo "FAIL: Checkstyle exited with $status on GoodUnnamedVariables.java, so the fixture was not checked."
+            exit 1
+          fi
           if grep -qE '\[(LambdaParameterName|CatchParameterName|LocalVariableName)\]' unnamed-good.out; then
             echo "FAIL: GoodUnnamedVariables.java reported a naming violation for the unnamed variable _."
             exit 1
