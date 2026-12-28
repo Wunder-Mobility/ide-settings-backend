@@ -20,6 +20,11 @@ one. Pick the highest version unless you have a reason not to.
   previously a 10.x release; no config changes were needed for the engine upgrade).
 - Pinned the runtime suppression file to the versioned `suppression_v3.xml` (instead of the shared
   `suppression.xml`) so this config version is reproducible and unaffected by later suppression edits.
+- Allowed the Java 22+ unnamed variable `_` in `LambdaParameterName`, `CatchParameterName` and
+  `LocalVariableName` (`^([a-z][a-zA-Z0-9]*|_)$`). Only a lone `_` is newly accepted, so code that
+  passed before still passes; `_value` or `__` are still reported. `ParameterName` is unchanged,
+  because Java does not allow `_` as a method parameter. Edited in place rather than as a new file
+  because it only relaxes the rules, like the earlier `PackageName` change in `goUrban_v2`.
 
 ## CheckStyle — `checkStyleConfig/goUrban_v2.xml`
 - Updated `PackageName` pattern to allow underscores (Java style).
