@@ -2,9 +2,10 @@ name: Checkstyle config smoke test
 
 # These config files are consumed live via raw.githubusercontent URLs, so a malformed
 # config or a broken module breaks every developer who syncs. This workflow proves that
-# checkStyleConfig/goUrban_v3.xml (a) parses on the latest Checkstyle and (b) actually groups
+# checkStyleConfig/goUrban_v3.xml (a) parses on the latest Checkstyle, (b) actually groups
 # jakarta with the java/javax standard imports as one contiguous group (the java -> jakarta -> javax
-# order itself is produced by the IntelliJ codestyle, not enforced here).
+# order itself is produced by the IntelliJ codestyle, not enforced here), and (c) accepts the
+# Java 22+ unnamed variable `_` while still reporting other underscore names.
 
 on:
   push:
@@ -73,3 +74,27 @@ jobs:
             exit 1
           fi
           echo "OK: CustomImportOrder violation correctly flagged on the bad fixture."
+
+      - name: Unnamed-variable fixture must have NO naming violation
+        run: |
+          set -uo pipefail
+          java -jar checkstyle.jar -c /tmp/config.xml .checkstyle-test/GoodUnnamedVariables.java > unnamed-good.out 2>&1 || true
+          echo '--- checkstyle output ---'; cat unnamed-good.out
+          if grep -qE '\[(LambdaParameterName|CatchParameterName|LocalVariableName)\]' unnamed-good.out; then
+            echo "FAIL: GoodUnnamedVariables.java reported a naming violation for the unnamed variable _."
+            exit 1
+          fi
+          echo "OK: the unnamed variable _ is accepted."
+
+      - name: Underscore-name fixture MUST have each naming violation
+        run: |
+          set -uo pipefail
+          java -jar checkstyle.jar -c /tmp/config.xml .checkstyle-test/BadUnnamedVariables.java > unnamed-bad.out 2>&1 || true
+          echo '--- checkstyle output ---'; cat unnamed-bad.out
+          for check in LambdaParameterName CatchParameterName LocalVariableName; do
+            if ! grep -q "\[$check\]" unnamed-bad.out; then
+              echo "FAIL: BadUnnamedVariables.java did NOT report a [$check] violation but should have."
+              exit 1
+            fi
+          done
+          echo "OK: names such as _value, _e and __ are still reported."
